@@ -237,7 +237,9 @@ whole_machine() {
     printf '%s\n' "${UNPINNED[@]#*$'\t'}"
   } | sort)"
   list="$(claude plugin list)" || fail "claude plugin list failed"
-  installed="$(sed -n 's/^  ❯ //p' <<<"$list" | sort)"
+  # Claude Code lists its own built-in plugins (`<name>@builtin`) beside the
+  # installed ones; nothing here installs them, so they are not compared.
+  installed="$(sed -n 's/^  ❯ //p' <<<"$list" | grep -v '@builtin$' | sort)"
   expect_equal "claude: the installed plugins" "$want" "$installed"
   dup="$(printf '%s\n' "$catalogue" | sed 's/^[^:]*://' | sort | uniq -d)"
   [ -z "$dup" ] || fail "codex: a skill name is listed twice in the catalogue; the cleanup block removes the old installs:"$'\n'"$(while IFS= read -r n; do grep -E "^([^:]*:)?$n\$" <<<"$catalogue"; done <<<"$dup")"
