@@ -41,6 +41,22 @@
         "./engineering/retro",
         "./engineering/triage"
       ]
+    },
+    {
+      "name": "oss",
+      "description": "scdenney/open-science-skills, a subset entry: Steven Denney's research-wayfinder, a research-design interview and decision map, under upstream's plugin name, at a release tag. CC BY-NC 4.0.",
+      "category": "productivity",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/scdenney/open-science-skills.git",
+        "path": "plugin/skills",
+        "ref": "v2.47.0",
+        "sha": "c5971ea576dd3dcf25f628a4f4db7f2868e295ff"
+      },
+      "version": "2.47.0",
+      "license": "CC-BY-NC-4.0",
+      "strict": false,
+      "skills": ["./research-wayfinder"]
     }
   ]
 }

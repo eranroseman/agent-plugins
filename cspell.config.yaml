@@ -16,6 +16,7 @@ words:
   - archify
   - basenames
   - callees
+  - Denney
   - Dependabot
   - diffable
   - Eran
@@ -38,6 +39,7 @@ words:
   - relpath
   - Roseman
   - scaffolder
+  - scdenney
   - sensemaking
   - shellcheck
   - SIGPIPE

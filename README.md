@@ -20,8 +20,9 @@ test holds every copy to its upstream.
 ## What it ships
 
 Marketplace entries in `.claude-plugin/marketplace.json`, the one file both
-agent CLIs read. On Claude Code, installing `software-dev` brings the rest as
-dependencies; on Codex, each is installed by name.
+agent CLIs read. On Claude Code, installing `software-dev` brings `mattpocock`
+as a dependency, and `oss`, which nothing depends on, is installed by name; on
+Codex, each is installed by name.
 
 - `software-dev`: the plugin this repository writes or changes.
   - `setup-matt-pocock-skills`: a fork of mattpocock/skills' repository
@@ -56,6 +57,18 @@ dependencies; on Codex, each is installed by name.
   `wayfinder`, `wizard`, `codebase-design`, `domain-modeling`,
   `grill-with-docs`, `improve-codebase-architecture`, `prototype`, `retro`
   and `triage`. The skills read `mattpocock:<name>` on both agent CLIs.
+- `oss`: scdenney/open-science-skills' `research-wayfinder` at a release tag,
+  a subset entry of one skill: an interview in rounds that takes a research
+  idea to a question, a question to a design, or a design to its reviewer
+  objections, or a decision map worked across sessions. The entry carries
+  upstream's plugin name, so the skill reads `oss:research-wayfinder` on both
+  agent CLIs, as it does from upstream's own plugin, and a hand-off to
+  `/oss:research-wayfinder` reaches it. Upstream's marketplace ships only the
+  whole library, every skill's description loaded into each session, where
+  this one skill is wanted. It names upstream's other skills as next steps,
+  `hypothesis-building` and `pre-registration-writing` among them; the entry
+  delivers none of them. Licensed CC BY-NC 4.0, which bars commercial use; see
+  License below.
 
 Two plugins come from their upstreams' own marketplaces, not from this one:
 obra's superpowers and softaworks' `writing-clearly-and-concisely`. The
@@ -78,7 +91,8 @@ softaworks' marketplace, and `mattpocock:grilling` and
 `mattpocock:domain-modeling`. `consistency-audit` and `rethink-audit` hand
 off to `superpowers:writing-plans`, and `rethink-audit` sends requirements
 still open to `superpowers:brainstorming`; the install blocks bring
-superpowers from obra's marketplace. The `mattpocock` entry is pinned at one
+superpowers from obra's marketplace. Nothing here depends on `oss`, so it is
+installed by name on both agent CLIs. Each subset entry is pinned at one
 upstream commit, and the watch reports when the upstream moves.
 
 ## Install
@@ -88,6 +102,7 @@ Claude Code:
 ```sh install-claude
 claude plugin marketplace add eranroseman/agent-plugins
 claude plugin install software-dev@eranroseman
+claude plugin install oss@eranroseman
 claude plugin marketplace add obra/superpowers-marketplace
 claude plugin install superpowers@superpowers-marketplace
 claude plugin marketplace add softaworks/agent-toolkit
@@ -95,7 +110,7 @@ claude plugin install writing-clearly-and-concisely@agent-toolkit
 ```
 
 The second command brings what `software-dev` depends on with it, at user
-scope by default.
+scope by default, and the third installs `oss`, which nothing depends on.
 The next two commands install obra's superpowers from obra's own marketplace,
 the route obra's README gives beside the official one; it brings upstream's
 own SessionStart hook. The last two install softaworks'
@@ -106,7 +121,7 @@ the marketplace commit as its version.
 Codex, which has no dependency concept, so each plugin is added by name:
 
 ```sh install-codex
-codex plugin marketplace add eranroseman/agent-plugins && for p in software-dev mattpocock; do codex plugin add "$p@eranroseman"; done
+codex plugin marketplace add eranroseman/agent-plugins && for p in software-dev mattpocock oss; do codex plugin add "$p@eranroseman"; done
 codex plugin marketplace add obra/superpowers && codex plugin add superpowers@superpowers-dev
 codex plugin marketplace add softaworks/agent-toolkit && codex plugin add writing-clearly-and-concisely@agent-toolkit
 ```
@@ -128,6 +143,8 @@ claude plugin marketplace update eranroseman
 claude plugin update software-dev@eranroseman
 claude plugin install software-dev@eranroseman
 claude plugin update mattpocock@eranroseman
+claude plugin install oss@eranroseman
+claude plugin update oss@eranroseman
 claude plugin marketplace update superpowers-marketplace
 claude plugin update superpowers@superpowers-marketplace
 claude plugin marketplace update agent-toolkit
@@ -137,8 +154,10 @@ claude plugin update writing-clearly-and-concisely@agent-toolkit
 The `install` after `software-dev`'s update installs any dependency the new
 release adds; on an installed plugin whose dependencies are present it
 changes nothing. `claude plugin list` names a missing dependency and the
-install command for it. Claude Code loads new versions at the next launch or
-after `/reload-plugins`.
+install command for it. The `install` before `oss`'s update installs it on a
+machine that predates the entry, where an update alone fails; on a machine
+that has it, it changes nothing. Claude Code loads new versions at the next
+launch or after `/reload-plugins`.
 
 The last four lines refresh obra's and softaworks' marketplaces and update
 their plugins.
@@ -147,16 +166,18 @@ Codex:
 
 ```sh update-codex
 codex plugin marketplace upgrade eranroseman
+codex plugin add oss@eranroseman
 codex plugin marketplace upgrade superpowers-dev
 codex plugin marketplace upgrade agent-toolkit
 ```
 
-Each line re-clones its marketplace when its source moved and reinstalls
-every installed plugin from the new commit. Never run `codex plugin
+Each `upgrade` re-clones its marketplace when its source moved and
+reinstalls every installed plugin from the new commit. Never run `codex plugin
 marketplace add` again for an update: on a marketplace already added it
 reports it as such, exits 0 and refreshes nothing. A plugin the marketplace
-gains later needs its own `codex plugin add`, as `mattpocock` does on this
-release; the cleanup below covers it.
+gains later needs its own `codex plugin add`: the second line adds `oss`, and
+exits 0 on a machine that has it already; the cleanup below adds
+`mattpocock`.
 
 ## One-time cleanup
 
@@ -217,6 +238,17 @@ codex plugin marketplace add softaworks/agent-toolkit && codex plugin add writin
   script linked; and Claude Code keeps `sensemaking`,
   `superpowers@eranroseman` and `writing-clearly-and-concisely@eranroseman`
   installed beside their successors, so their skills load twice.
+- On any machine, converged or not, that has upstream's own
+  `oss@open-science-skills`, remove it:
+  `claude plugin uninstall oss@open-science-skills` on Claude Code, and
+  `codex plugin remove oss@open-science-skills` on Codex, which installs it
+  from upstream's Claude marketplace file. Left in place, each agent CLI
+  keeps both plugins enabled, the same `oss:` prefix on each, and
+  `oss:research-wayfinder` loads twice. Upstream's own Codex route is a
+  script that links each skill bare under `~/.agents/skills`, where a
+  `research-wayfinder` link loads beside `oss:research-wayfinder`; remove that
+  one link if it points into an open-science-skills clone. The other links
+  name skills this marketplace does not deliver.
 
 A repository scaffolded before this release keeps its glossary as
 `CONTEXT.md`, which upstream's `domain-modeling` no longer reads: it writes
@@ -298,4 +330,7 @@ SECURITY.md        how to report a vulnerability privately
 ## License
 
 MIT. See `LICENSE`. Each upstream this repository copies or forks from is
-credited in the plugin's own LICENSE.
+credited in the plugin's own LICENSE. A subset entry copies nothing: each
+agent CLI fetches its skills from the upstream at the pin, under the
+upstream's license. The `oss` entry's is CC BY-NC 4.0, which bars commercial
+use, and the entry's `license` field records it.
