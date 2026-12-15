@@ -18,11 +18,13 @@
 # ref peels to the sha; no plugin manifest and no hooks/hooks.json sits under
 # `path` at the pin, and a `skills` directory there, where one exists, holds
 # only listed skills, so a default scan adds nothing (T34); each listed path
-# holds a SKILL.md named after its directory; `version` equals upstream's
-# .claude-plugin/plugin.json where upstream has one; and the basenames of the
-# skill directories under `path`, a duplicate itself a failure, equal the
-# listed skills plus the declared exclusions in EXCLUSIONS, disjoint, so a new
-# upstream skill is a decision at the next bump rather than a silent omission.
+# holds a SKILL.md named after its directory; `version` equals the version
+# in the .claude-plugin/plugin.json nearest above `path`, looked for in each
+# parent of `path` up to upstream's root, where upstream has one; and the
+# basenames of the skill directories under `path`, a duplicate itself a
+# failure, equal the listed skills plus the declared exclusions in
+# EXCLUSIONS, disjoint, so a new upstream skill is a decision at the next
+# bump rather than a silent omission.
 # No complement is kept beyond `path`: an upstream may ship a skill twice, at
 # different paths, and a complement over the repository would fail on every
 # name.
@@ -373,12 +375,20 @@ while IFS=$'\t' read -r name url path ref sha version; do
     [ -n "$lp" ] || continue
     skill_name_matches "$U/$path/$lp" "$name: $lp"
   done <<<"$listed"
-  if [ -f "$U/.claude-plugin/plugin.json" ]; then
-    upv="$(jq -r '.version // empty' "$U/.claude-plugin/plugin.json")"
-    if [ -n "$upv" ]; then
-      [ "$upv" = "$version" ] || fail "$name: version $version is not upstream's $upv at the pin; move them together"
+  # The nearest manifest above `path`: upstream's plugin may sit below its
+  # repository root, as open-science-skills' plugin/ does.
+  mdir="$path"
+  while :; do
+    if [ -f "$U/$mdir/.claude-plugin/plugin.json" ]; then
+      upv="$(jq -r '.version // empty' "$U/$mdir/.claude-plugin/plugin.json")"
+      if [ -n "$upv" ]; then
+        [ "$upv" = "$version" ] || fail "$name: version $version is not upstream's $upv at the pin; move them together"
+      fi
+      break
     fi
-  fi
+    [ "$mdir" != . ] || break
+    mdir="$(dirname "$mdir")"
+  done
   up_names="$(cd "$U/$path" && find . -name SKILL.md -type f | sed 's#/SKILL.md$##; s#.*/##' | sort)"
   dup="$(uniq -d <<<"$up_names")"
   [ -z "$dup" ] || fail "$name: a basename holds more than one SKILL.md under $path at the pin: $dup"

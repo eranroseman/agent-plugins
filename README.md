@@ -21,8 +21,8 @@ test holds every copy to its upstream.
 
 Marketplace entries in `.claude-plugin/marketplace.json`, the one file both
 agent CLIs read. On Claude Code, installing `software-dev` brings `mattpocock`
-as a dependency, and `oss`, which nothing depends on, is installed by name; on
-Codex, each is installed by name.
+as a dependency and `oss` is installed by name; on Codex, each is installed by
+name.
 
 - `software-dev`: the plugin this repository writes or changes.
   - `setup-matt-pocock-skills`: a fork of mattpocock/skills' repository
@@ -58,17 +58,20 @@ Codex, each is installed by name.
   `grill-with-docs`, `improve-codebase-architecture`, `prototype`, `retro`
   and `triage`. The skills read `mattpocock:<name>` on both agent CLIs.
 - `oss`: scdenney/open-science-skills' `research-wayfinder` at a release tag,
-  a subset entry of one skill: an interview in rounds that takes a research
-  idea to a question, a question to a design, or a design to its reviewer
-  objections, or a decision map worked across sessions. The entry carries
-  upstream's plugin name, so the skill reads `oss:research-wayfinder` on both
-  agent CLIs, as it does from upstream's own plugin, and a hand-off to
-  `/oss:research-wayfinder` reaches it. Upstream's marketplace ships only the
+  a subset entry: an interview in rounds that takes a research idea to a
+  question, a question to a design, or a design to its reviewer objections,
+  or a decision map worked across sessions. The entry carries upstream's
+  plugin name, so the skill reads `oss:research-wayfinder` on both agent
+  CLIs, and a hand-off to it reaches it: `/oss:research-wayfinder` on Claude
+  Code, `$oss:research-wayfinder` on Codex. On Codex the entry delivers
+  upstream's Claude version of the skill, not upstream's Codex copy, since a
+  git-subdir entry has one path for both agent CLIs; the Claude version's
+  frontmatter names Claude Code's tools. Upstream's marketplace ships only the
   whole library, every skill's description loaded into each session, where
   this one skill is wanted. It names upstream's other skills as next steps,
-  `hypothesis-building` and `pre-registration-writing` among them; the entry
-  delivers none of them. Licensed CC BY-NC 4.0, which bars commercial use; see
-  License below.
+  `hypothesis-building` and `pre-registration-writing` among them, and the
+  `thesis:*` skills for a thesis rubric; the entry delivers none of them.
+  Licensed CC BY-NC 4.0, which bars commercial use; see License below.
 
 Two plugins come from their upstreams' own marketplaces, not from this one:
 obra's superpowers and softaworks' `writing-clearly-and-concisely`. The
@@ -77,6 +80,26 @@ pins, copies or watches either, and each moves with its upstream (superpowers
 with obra's releases, `writing-clearly-and-concisely` with softaworks' main).
 A machine that already has either from another marketplace would get a
 second copy beside it, every skill twice; install from one.
+
+The same holds for `oss`. A machine with upstream's own
+`oss@open-science-skills` keeps both plugins enabled under the one `oss:`
+prefix, on Claude Code and on Codex, which installs it from upstream's Claude
+marketplace file, and `oss:research-wayfinder` loads twice. Removing
+upstream's plugin removes every other skill of its library with it; to keep
+those, keep upstream's plugin and skip `oss@eranroseman`, since upstream's
+plugin delivers `oss:research-wayfinder` too. To take this entry instead,
+remove upstream's plugin with `claude plugin uninstall oss@open-science-skills`
+on Claude Code and `codex plugin remove oss@open-science-skills` on Codex.
+Where nothing else is wanted from upstream's marketplace, remove it too, so
+it no longer offers the duplicate:
+`claude plugin marketplace remove open-science-skills` and
+`codex plugin marketplace remove open-science-skills`. None of these lines is
+in an install block, since an uninstall exits 1 where the plugin is absent.
+Upstream's own Codex route is a script that links each skill bare under
+`~/.agents/skills`, where a `research-wayfinder` link loads beside
+`oss:research-wayfinder`; remove that one link if it points into an
+open-science-skills clone. The other links name skills this marketplace does
+not deliver.
 
 Every skill a subset entry delivers is upstream's as written; a copy is made
 only where this repository changes something, and the change is declared in
@@ -110,7 +133,7 @@ claude plugin install writing-clearly-and-concisely@agent-toolkit
 ```
 
 The second command brings what `software-dev` depends on with it, at user
-scope by default, and the third installs `oss`, which nothing depends on.
+scope by default, and the third installs `oss`.
 The next two commands install obra's superpowers from obra's own marketplace,
 the route obra's README gives beside the official one; it brings upstream's
 own SessionStart hook. The last two install softaworks'
@@ -238,17 +261,6 @@ codex plugin marketplace add softaworks/agent-toolkit && codex plugin add writin
   script linked; and Claude Code keeps `sensemaking`,
   `superpowers@eranroseman` and `writing-clearly-and-concisely@eranroseman`
   installed beside their successors, so their skills load twice.
-- On any machine, converged or not, that has upstream's own
-  `oss@open-science-skills`, remove it:
-  `claude plugin uninstall oss@open-science-skills` on Claude Code, and
-  `codex plugin remove oss@open-science-skills` on Codex, which installs it
-  from upstream's Claude marketplace file. Left in place, each agent CLI
-  keeps both plugins enabled, the same `oss:` prefix on each, and
-  `oss:research-wayfinder` loads twice. Upstream's own Codex route is a
-  script that links each skill bare under `~/.agents/skills`, where a
-  `research-wayfinder` link loads beside `oss:research-wayfinder`; remove that
-  one link if it points into an open-science-skills clone. The other links
-  name skills this marketplace does not deliver.
 
 A repository scaffolded before this release keeps its glossary as
 `CONTEXT.md`, which upstream's `domain-modeling` no longer reads: it writes
